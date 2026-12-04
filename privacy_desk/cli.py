@@ -40,6 +40,7 @@ import sys
 from typing import List, Optional
 
 from .model import BookingError, PrivacyError, WeekConfig
+from .training import TrainingDeskError
 from .scenarios import (
     replay_week1,
     replay_week2,
@@ -49,6 +50,7 @@ from .scenarios import (
     run_preagreed,
 )
 from .session import Session
+from .training_brief import run_training_brief
 
 
 def _load(path: str) -> Session:
@@ -171,6 +173,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_training_demo(args: argparse.Namespace) -> int:
+    """Run the training-room card handover brief from the shift card."""
+    brief = run_training_brief()
+    if getattr(args, "json", False):
+        print(json.dumps(brief.data, ensure_ascii=False, indent=2, default=str))
+    else:
+        print(brief.render())
+    return 0
+
+
 # -- parser ----------------------------------------------------------------
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
@@ -219,6 +231,13 @@ def build_parser() -> argparse.ArgumentParser:
     dem = sub.add_parser("demo", help="run every worked scenario from the brief")
     dem.set_defaults(func=cmd_demo)
 
+    training = sub.add_parser(
+        "training-demo",
+        help="run the training-room card handover, privacy gate and audit scenarios",
+    )
+    training.add_argument("--json", action="store_true", help="print structured audit data as JSON")
+    training.set_defaults(func=cmd_training_demo)
+
     return p
 
 
@@ -227,7 +246,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     try:
         return args.func(args)
-    except (PrivacyError, BookingError) as exc:
+    except (PrivacyError, BookingError, TrainingDeskError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 

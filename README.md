@@ -110,6 +110,87 @@ is now derivable. Corrections cannot undo it — the ledger only appends.
 
 ---
 
+## Training-room card handover (the next shift's task card)
+
+The privacy engine is also the gate for the physical training-room story in
+`privacy_desk/training.py`; `privacy_desk/training_brief.py` replays the whole
+shift handover as deterministic, auditable cases.
+
+A **card** carries one already-public constraint (a synthetic report, a mailed
+correction, or material lawfully borrowed earlier in the week). Before the
+course editor signs a seat's co-holding tray, `TrainingRoom.prepare_tray()`
+collects *every* card legally visible at that seat and runs the same
+`is_safe(...)` check. A tray is signed only when every protected family still
+has both possible binary returns; otherwise `TraySafetyError` is raised, a
+blocked-tray event is recorded, and no issuance is created.
+
+The room separately enforces:
+
+* registered people and roles: course editor, duty officer, desk teacher,
+  teaching assistant and room manager;
+* a real table/seat layout and one cabinet with cells plus a return pile;
+* the slot calendar: the desk teacher can sign table-by-table only in slot 3;
+  slot 4 is already sold to another invigilation; slot 5 is the allowed makeup;
+* one active handover service per class (`shared_counter` or
+  `sealed_cabinet`);
+* append-only alerts, findings, recovery matches, holds, confirmations,
+  issuances, anonymous answer slips, returns and schedule changes;
+* immutable issuance snapshots: a later roster supplement creates a new
+  roster version and can never move already-issued cards to another seat or
+  card version.
+
+The canonical brief chooses **`shared_counter`** for the incident:
+
+| evidence / event | result |
+|---|---|
+| missing previous-class card | `K-W49-C1-T2-03`, original table `T2`, alert at 09:50 |
+| found in return pile | 09:52 at `返柜堆/RP-02` |
+| card number + original table matched | 09:56, before the 10:00 issuance deadline |
+| table confirmations | T1–T4 all `effective=True`, signed 09:57–09:59 by `TEACH-01` |
+| actual second-class cards issued | 8 seat batches / 16 cards at **10:00, slot 3** |
+| anonymous answer slips | 8 submitted at **10:28** |
+| cards returned to cabinet | 16/16 at **10:34**; first deck also reconciles 12/12 |
+| later seat/version rewrite attempt | blocked by `ImmutableRecordError`; R2 roster appended only |
+
+The sealed-cabinet alternative is executed in a separate comparison room: a
+whole-set inventory locks the only cabinet for consecutive slots 3–4, seals 12
+cards at 11:20, and the TA receives the seal at 11:25; the earliest next class
+is slot 5. The TA may receive a sealed cabinet but cannot perform the
+teacher-only table confirmation.
+
+The brief also proves the required negative paths:
+
+* swapping one mailed correction to `{甲,乙}=1` plus `{甲,乙,丙}=1` forces
+  `丙=0`; the T3-S1 tray is blocked and zero cards are issued;
+* restoring the roster and moving `STU-07` to the table containing a
+  previous-class leftover floor exact card invalidates the old review; the
+  new tray is blocked until the legacy card is quarantined;
+* if the missing card is not matched by the deadline, T2's confirmation is
+  ineffective, issuance is refused and the class is rescheduled from slot 3
+  to slot 5 with an authorization record;
+* a fresh week `W50`, class `W50-C01` and card version `v1` runs the normal
+  compliant path from issuance through anonymous answers and cabinet return,
+  with card-level trace back to source, issuance, answer slip and return.
+
+Run it with:
+
+```bash
+export PYTHONPATH=/workspace
+
+python3 -m privacy_desk.cli training-demo
+python3 -m privacy_desk.cli training-demo --json   # structured audit data
+python3 examples/training_handover.py
+python3 run_tests.py   # includes tests/test_training.py
+```
+
+The structured outcome is available from
+`privacy_desk.training_brief.run_training_brief()`; its returned
+`TrainingBrief.data` contains the selected inventory, timeline, holds,
+schedule changes, blocked cases, reconciliations and trace records, while the
+returned room objects expose the full event log and query APIs.
+
+---
+
 ## Acceptance: re-enter a week with ≤ 8 households
 
 ```python
@@ -165,6 +246,9 @@ python3 -m privacy_desk.cli audit --session sess.json
 
 # replay every worked scenario from the brief
 python3 -m privacy_desk.cli demo
+
+# replay the training-room card handover / privacy-gate task card
+python3 -m privacy_desk.cli training-demo
 ```
 
 `spec.json` shape:
@@ -197,8 +281,10 @@ privacy_desk/
   booking.py     repair booking desk (exact receipts only, reschedule)
   session.py     persistent reviewer/worker hand-off (JSON)
   scenarios.py   every worked replay from the brief
-  cli.py         command-line peer
-tests/           unit + property tests
+  training.py     training-room cards, seats/cabinet, authority, handover and audit
+  training_brief.py  canonical Chinese shift-handover scenario and negative cases
+  cli.py          command-line peer
+tests/           unit + property tests (including test_training.py)
 run_tests.py     stdlib test runner (no pytest needed here)
 ```
 

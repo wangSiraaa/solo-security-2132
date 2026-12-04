@@ -45,6 +45,22 @@ from .scenarios import (
     run_preagreed,
 )
 from .session import Session
+from .training import (
+    TrainingRoom,
+    Card,
+    CardTray,
+    TableConfirmation,
+    IssuanceRecord,
+    AnswerSlip,
+    TrainingDeskError,
+    AuthorityError,
+    HandoverNotReady,
+    TraySafetyError,
+    ImmutableRecordError,
+    SERVICE_SHARED,
+    SERVICE_SEALED,
+)
+from .training_brief import TrainingBrief, run_training_brief
 
 __all__ = [
     "Constraint",
@@ -71,6 +87,21 @@ __all__ = [
     "run_late_discovery",
     "run_correction_demo",
     "run_generic_week",
+    "TrainingRoom",
+    "Card",
+    "CardTray",
+    "TableConfirmation",
+    "IssuanceRecord",
+    "AnswerSlip",
+    "TrainingDeskError",
+    "AuthorityError",
+    "HandoverNotReady",
+    "TraySafetyError",
+    "ImmutableRecordError",
+    "SERVICE_SHARED",
+    "SERVICE_SEALED",
+    "TrainingBrief",
+    "run_training_brief",
 ]
 
 __version__ = "1.0.0"
